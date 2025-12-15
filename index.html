@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ヴェイパー・エイオン 五年間の歩み</title>
+
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --text: #111;
+      --card-bg: #ffffff;
+      --border: #d1d5db;
+      --gap: 6px;
+      --cell-h: 100px;
+      --thumb-radius: 6px;
+      --shadow: none;
+      --empty-cell-bg: #f9fafb;
+      --no-content-bg: #e5e7eb;
+      --anniversary-bg: #ffec44; 
+      --min-cell-width: 80px;
+    }
+
+    body.dark {
+      --bg: #111827;
+      --text: #f3f4f6;
+      --card-bg: #374151;
+      --border: #1f2937;
+      --shadow: none;
+      --empty-cell-bg: #111827;
+      --no-content-bg: #1f2937;
+      --anniversary-bg: #833e3e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, "Noto Sans JP", sans-serif;
+      line-height: 1.4;
+    }
+
+    body {
+      padding: 0;
+      overflow-x: hidden;
+      overflow-y: hidden;
+      min-height: 100vh;
+    }
+
+    h1 {
+      padding: 20px 20px 0 20px;
+      font-size: 24px;
+      margin: 0 0 20px 0;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 0 20px 10px 20px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .month-label {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .footer-credit {
+      text-align: center;
+      padding: 0;
+      font-size: 14px;
+      opacity: 0.7;
+      color: var(--text);
+    }
+
+    .footer-credit a {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .footer-credit a:hover {
+    opacity: 0.8;
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      color: var(--text);
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      line-height: 1;
+    }
+    button:hover { background: var(--border); }
+
+    /* ←←← カレンダーだけ縦＆横スクロール可能にする */
+    #calendarRoot {
+      width: 100%;
+      padding: 0 20px;
+      box-sizing: border-box;
+      overflow-x: auto;
+      overflow-y: auto;
+      height: calc(100vh - 185px);
+      max-height: none;
+    }
+
+    .calendar-wrapper {
+      width: 100%;
+      min-width: 100%;
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(var(--min-cell-width), 1fr));
+      gap: var(--gap);
+      width: 100%;
+    }
+
+    .weekday {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+
+    .cell {
+      min-height: var(--cell-h);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      background: var(--card-bg);
+    }
+
+    .cell-empty-date {
+      background: var(--empty-cell-bg) !important;
+      border-color: var(--empty-cell-bg) !important;
+    }
+    .cell-no-content {
+      background: var(--no-content-bg) !important;
+      border-color: var(--no-content-bg) !important;
+    }
+    .cell-anniversary {
+      background: var(--anniversary-bg) !important;
+    }
+
+    .date {
+      font-size: 14px;
+      margin-bottom: 4px;
+      font-weight: 600;
+      opacity: 0.8;
+      text-align: center;
+    }
+
+    .items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .item a {
+      position: relative;
+      width: 100%;
+      display: block;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .thumb {
+      width: 140px;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: var(--thumb-radius);
+      border: 1px solid var(--border);
+      background: #000;
+      display: block;
+      transition: filter 0.25s;
+    }
+
+    .item a:hover .thumb {
+      filter: brightness(35%);
+    }
+
+    .title {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .item a:hover .title {
+      opacity: 1;
+    }
+
+    .ym-btn { min-width: 36px; padding: 4px 6px; font-size: 16px; }
+
+    .toggle-switch {
+      width: 42px;
+      height: 22px;
+      background: var(--border);
+      border-radius: 22px;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .toggle-switch::after {
+      content: '';
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+    }
+
+    .special-btn {
+      font-size: 14px;
+      padding: 4px 10px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .title-row h1 {
+      padding: 0;
+      margin: 0;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      gap: 6px;
+    }
+
+
+    #toggleTheme:checked + .toggle-switch { background: #5279c7; }
+    #toggleTheme:checked + .toggle-switch::after { transform: translateX(20px); }
+
+
+    .month-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .month-list-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .month-list-row.anniversary {
+      background: var(--anniversary-bg);
+    }
+
+    .month-list-date {
+      font-weight: 600;
+      min-width: 80px;
+      display: block;
+    }
+    .month-list-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .month-list-items .thumb {
+      width: 120px;
+      height: 67px;
+      object-fit: cover;
+    }
+
+    .controls.list-mode {
+      justify-content: flex-start !important;
+      gap: 12px;
+    }
+
+    .month-list-row .cal-btn:hover {
+      background: var(--border);
+    }
+
+    .month-list-row.anniversary .cal-btn:hover {
+      background: rgba(0,0,0,0.15);
+    }
+
+  </style>
+</head>
+
+<body class="dark">
+
+  <div class="title-row">
+    <h1>ヴェイパー・エイオン 五年間の歩み</h1>
+
+    <label class="toggle-wrap">
+      <span class="material-symbols-outlined" style="font-size:18px; vertical-align:middle;">
+        light_mode
+      </span>
+      <input type="checkbox" id="toggleTheme" style="display:none;">
+      <span class="toggle-switch"></span>
+    </label>
+  </div>
+
+  <header style="position:relative;">
+    <div class="controls" style="gap:8px;">
+      <button id="goDebut" class="ym-btn special-btn">DEBUT</button>
+      <button id="prevYear" class="ym-btn">«</button>
+      <button id="prev" class="ym-btn">‹</button>
+      <div class="month-label" id="monthLabel">--</div>
+      <button id="next" class="ym-btn">›</button>
+      <button id="nextYear" class="ym-btn">»</button>
+      <button id="goNow" class="ym-btn special-btn">NOW</button>
+      <button id="toggleView" class="special-btn">
+        <span id="toggleViewIcon" class="material-symbols-outlined">list</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="calendarRoot"></div>
+
+  <script>
+
+    const JSON_FILES = ['contents.json'];
+    const IMG_DIR = 'img';
+
+    function pad(n){ return String(n).padStart(2,'0'); }
+
+    function loadSync(path){
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', path, false);
+      try {
+        xhr.send(null);
+        if (xhr.status === 200) return JSON.parse(xhr.responseText);
+      } catch(e){}
+      return [];
+    }
+
+    function loadAllSync(){
+      const results = [];
+      for(const f of JSON_FILES){
+        const j = loadSync(f);
+        if(Array.isArray(j)) results.push(...j);
+      }
+      return results.map(normalize);
+    }
+    
+
+    const ANNIV_FILE = 'anniversary.json';
+
+    function loadAnniversaries() {
+      const data = loadSync(ANNIV_FILE);
+      if(!Array.isArray(data)) return [];
+      return data.map(it => {
+        const y = Number(it.year);
+        const m = Number(it.month);
+        const d = Number(it.day);
+        return {year: y, month: m, day: d};
+      });
+    }
+
+    const anniversaries = loadAnniversaries();
+
+
+    function normalize(item){
+      const y = Number(item.year);
+      const m = Number(item.month);
+      const d = Number(item.day);
+      const date = new Date(y,m-1,d);
+      return {id:String(item.id), title:item.title||'', date, year:y, month:m, day:d};
+    }
+
+    function groupByMonth(items){
+      const map = new Map();
+      for(const it of items){
+        const key = `${it.year}-${pad(it.month)}`;
+        if(!map.has(key)) map.set(key,[]);
+        map.get(key).push(it);
+      }
+      return map;
+    }
+
+    function startOfMonth(year,month){ return new Date(year,month-1,1); }
+    function endOfMonth(year,month){ return new Date(year,month,0); }
+
+    function renderMonth(year,month,itemsForMonth){
+      const root = document.createElement('div');
+      root.className = 'calendar-wrapper';
+      document.getElementById('monthLabel').textContent = `${year}年 ${month}月`;
+
+      const weekdayNames = ['日','月','火','水','木','金','土'];
+      const container = document.createElement('div');
+      container.className = 'calendar';
+
+      for(const wd of weekdayNames){
+        const h = document.createElement('div');
+        h.className = 'weekday';
+        h.textContent = wd;
+        container.appendChild(h);
+      }
+
+      const first = startOfMonth(year,month);
+      const last = endOfMonth(year,month);
+      const firstWeekday = first.getDay();
+      const totalDays = last.getDate();
+
+      for(let i=0;i<firstWeekday;i++){
+        const empty = document.createElement('div');
+        empty.className = 'cell cell-empty-date';
+        empty.innerHTML = '<div class="date"></div>';
+        container.appendChild(empty);
+      }
+
+      for(let d=1; d<=totalDays; d++){
+        const cell = document.createElement('div');
+        const matches = (itemsForMonth||[]).filter(it => it.day === d);
+
+        const isAnniv = anniversaries.some(a => a.year===year && a.month===month && a.day===d);
+
+        cell.className = matches.length === 0 ? 'cell cell-no-content' : 'cell';
+        if(isAnniv) cell.classList.add('cell-anniversary');
+
+        const dateDiv = document.createElement('div');
+        dateDiv.className = 'date';
+        dateDiv.textContent = d;
+        cell.appendChild(dateDiv);
+
+        const itemsDiv = document.createElement('div');
+        itemsDiv.className = 'items';
+
+        if(matches.length !== 0){
+          for(const it of matches){
+            const itemWrap = document.createElement('div');
+            itemWrap.className = 'item';
+
+            const a = document.createElement('a');
+            a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+
+            const img = document.createElement('img');
+            img.className = 'thumb';
+            img.loading = 'lazy';
+            img.alt = it.title || it.id;
+            img.src = `${IMG_DIR}/${it.id}.jpg`;
+            img.onerror = function(){ this.onerror = null; this.src = ''; };
+
+            const t = document.createElement('div');
+            t.className = 'title';
+            t.textContent = it.title || it.id;
+
+            a.appendChild(img);
+            a.appendChild(t);
+            itemWrap.appendChild(a);
+            itemsDiv.appendChild(itemWrap);
+          }
+        }
+
+        cell.appendChild(itemsDiv);
+        container.appendChild(cell);
+      }
+
+      const totalCells = firstWeekday + totalDays;
+      const rem = (7 - (totalCells % 7)) % 7;
+      for(let i=0;i<rem;i++){
+        const empty = document.createElement('div');
+        empty.className = 'cell cell-empty-date';
+        empty.innerHTML = '<div class="date"></div>';
+        container.appendChild(empty);
+      }
+
+      root.appendChild(container);
+      return root;
+    }
+
+    const all = loadAllSync();
+    const calendarRoot = document.getElementById('calendarRoot');
+
+    let months = [];
+    let byMonth = new Map();
+    let currentIndex = 0;
+
+    if(all.length === 0){
+      calendarRoot.innerHTML = '<p>JSON を読み込めませんでした。</p>';
+    } else {
+      all.sort((a,b)=> a.date - b.date);
+      byMonth = groupByMonth(all);
+      months = Array.from(byMonth.keys()).sort();
+      currentIndex = 0;
+
+      function showIndex(idx){
+        currentIndex = Math.max(0, Math.min(idx, months.length-1));
+        const [y,m] = months[currentIndex].split('-');
+        calendarRoot.innerHTML = '';
+        calendarRoot.appendChild(
+          renderMonth(Number(y), Number(m), byMonth.get(months[currentIndex]))
+        );
+      }
+
+      document.getElementById('prev').onclick = ()=> showIndex(currentIndex-1);
+      document.getElementById('next').onclick = ()=> showIndex(currentIndex+1);
+
+      function gotoYearOffset(offset){
+        if(!months.length) return;
+
+        const [cy, cm] = months[currentIndex].split('-');
+        const targetYear = String(Number(cy) + offset);
+
+        if (targetYear === "2026") {
+            const fixedKey = "2025-12";
+            const idx = months.indexOf(fixedKey);
+            if (idx !== -1) {
+            showIndex(idx);
+            return;
+            }
+        }
+
+        const sameMonthKey = `${targetYear}-${cm}`;
+        let idx = months.indexOf(sameMonthKey);
+        if(idx !== -1){
+            showIndex(idx);
+            return;
+        }
+
+        idx = months.findIndex(k => k.startsWith(targetYear + '-'));
+        if(idx !== -1){
+            showIndex(idx);
+            return;
+        }
+        }
+
+        // debut → 2020-12
+        document.getElementById('goDebut').onclick = () => {
+        const key = '2020-12';
+        const idx = months.indexOf(key);
+        if (idx !== -1) showIndex(idx);
+        };
+
+        // now → 2025-12
+        document.getElementById('goNow').onclick = () => {
+        const key = '2025-12';
+        const idx = months.indexOf(key);
+        if (idx !== -1) showIndex(idx);
+        };
+
+      document.getElementById('prevYear').onclick = ()=> gotoYearOffset(-1);
+      document.getElementById('nextYear').onclick = ()=> gotoYearOffset(1);
+
+      showIndex(currentIndex);
+    }
+
+    document.getElementById('toggleTheme').onclick = ()=>{
+      document.body.classList.toggle('dark');
+    };
+
+
+    let isListView = false;
+
+    document.getElementById('toggleView').onclick = () => {
+      isListView = !isListView;
+      calendarRoot.innerHTML = '';
+
+      const btnToggle = document.getElementById('toggleView');
+      const btnDebut = document.getElementById('goDebut');
+      const btnNow   = document.getElementById('goNow');
+      const btnPrevYear = document.getElementById('prevYear');
+      const btnPrev = document.getElementById('prev');
+      const btnNext = document.getElementById('next');
+      const btnNextYear = document.getElementById('nextYear');
+
+      if(isListView){
+        document.querySelector(".controls").classList.add("list-mode");
+        document.getElementById("monthLabel").textContent = "";
+
+        btnPrevYear.style.display = 'none';
+        btnPrev.style.display = 'none';
+        btnNext.style.display = 'none';
+        btnNextYear.style.display = 'none';
+        btnToggle.style.display = 'none';
+        
+        btnDebut.onclick = () => {
+          calendarRoot.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        btnNow.onclick = () => {
+          calendarRoot.scrollTo({ top: calendarRoot.scrollHeight, behavior: 'smooth' });
+        };
+
+        calendarRoot.appendChild(renderMonthList(all));
+
+        const key = months[currentIndex];
+        if (!key) {
+          console.warn('toggleView: months/currentIndex が無効です', { months, currentIndex });
+          return;
+        }
+
+        setTimeout(() => {
+          const target = calendarRoot.querySelector(`.month-list-row[data-key="${key}"]`);
+          if (target) {
+            // スムースで中央寄せ。親要素がスクロールコンテナ (#calendarRoot) になっている想定
+            target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+            console.log('scrollIntoView ->', key);
+          } else {
+            console.warn('toggleView: 対象の month-list-row が見つかりませんでした', key);
+            // debug: その時点での子要素一覧を出す
+            console.log('calendarRoot children count:', calendarRoot.children.length);
+            console.log(Array.from(calendarRoot.querySelectorAll('.month-list-row')).map(el=>el.dataset.key));
+          }
+        }, 40); // 40ms は十分小さいが、必要なら 100ms に伸ばしてみてください
+      } else {
+        document.querySelector(".controls").classList.remove("list-mode");
+
+        btnPrevYear.style.display = '';
+        btnPrev.style.display = '';
+        btnNext.style.display = '';
+        btnNextYear.style.display = '';
+        btnToggle.style.display = '';
+
+        btnDebut.onclick = () => {
+          const key = '2020-12';
+          const idx = months.indexOf(key);
+          if (idx !== -1) showIndex(idx);
+        };
+        btnNow.onclick = () => {
+          const key = '2025-12';
+          const idx = months.indexOf(key);
+          if (idx !== -1) showIndex(idx);
+        };
+
+        showIndex(currentIndex);
+      }
+    };
+
+    function renderMonthList(allItems) {
+      const root = document.createElement('div');
+      root.className = 'month-list';
+      document.getElementById('monthLabel').textContent = '';
+
+      const byMonth = groupByMonth(allItems);
+      const monthKeys = Array.from(byMonth.keys()).sort();
+
+      for(const key of monthKeys){
+        const [y,m] = key.split('-');
+        const items = byMonth.get(key);
+
+        // anniversary判定
+        const hasAnniv = anniversaries.some(a => a.year===Number(y) && a.month===Number(m));
+
+        const row = document.createElement('div');
+        row.className = 'month-list-row';
+        row.dataset.key = key;
+        if(hasAnniv) row.classList.add('anniversary');
+
+        // --- タイトル行（左：年月／右：CAL ボタン） ---
+        const titleWrap = document.createElement('div');
+        titleWrap.style.display = 'flex';
+        titleWrap.style.alignItems = 'center';
+        titleWrap.style.gap = '8px';
+
+        const dateDiv = document.createElement('div');
+        dateDiv.className = 'month-list-date';
+        dateDiv.textContent = `${y}年 ${Number(m)}月`;
+
+        const calBtn = document.createElement('button');
+        calBtn.innerHTML = '<span class="material-symbols-outlined">calendar_month</span>';
+        calBtn.classList.add("cal-btn");
+        calBtn.style.padding = "4px 10px";
+        calBtn.style.fontSize = "12px";
+        calBtn.style.cursor = "pointer";
+
+        // クリック時にカレンダーへ戻る & 対象月へジャンプ
+        calBtn.onclick = () => {
+          isListView = false;
+
+          // controls の左寄せ解除
+          document.querySelector(".controls").classList.remove("list-mode");
+
+          // ボタン再表示
+          document.getElementById('prevYear').style.display = '';
+          document.getElementById('prev').style.display = '';
+          document.getElementById('next').style.display = '';
+          document.getElementById('nextYear').style.display = '';
+          document.getElementById('toggleView').style.display = '';
+
+          document.getElementById('goDebut').onclick = () => {
+            const idx = months.indexOf('2020-12');
+            if (idx !== -1) showIndex(idx);
+          };
+          document.getElementById('goNow').onclick = () => {
+            const idx = months.indexOf('2025-12');
+            if (idx !== -1) showIndex(idx);
+          };
+
+          // 対象年月へ移動
+          const key = `${y}-${pad(Number(m))}`;
+          const idx = months.indexOf(key);
+          if (idx !== -1) {
+            currentIndex = idx;
+            showIndex(idx);
+          }
+        };
+
+        titleWrap.appendChild(dateDiv);
+        titleWrap.appendChild(calBtn);
+        row.appendChild(titleWrap);
+
+
+        const itemsDiv = document.createElement('div');
+        itemsDiv.className = 'month-list-items';
+
+        for(const it of items){
+          const itemWrap = document.createElement('div');
+          itemWrap.className = 'item';
+
+          const a = document.createElement('a');
+          a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+
+          const img = document.createElement('img');
+          img.className = 'thumb';
+          img.alt = it.title || it.id;
+          img.src = `${IMG_DIR}/${it.id}.jpg`;
+          img.onerror = function(){ this.onerror=null; this.src=''; };
+
+          const t = document.createElement('div');
+          t.className = 'title';
+          t.textContent = it.title || it.id;
+
+          a.appendChild(img);
+          a.appendChild(t);
+          itemWrap.appendChild(a);
+          itemsDiv.appendChild(itemWrap);
+        }
+
+
+        row.appendChild(itemsDiv);
+        root.appendChild(row);
+      }
+
+      return root;
+    }
+
+
+  </script>
+
+  <p class="footer-credit">
+    &copy; 2025 <a href="https://x.com/Vapour_Aeon" target="_blank" rel="noopener noreferrer">Vapour Aeon</a>
+  </p>
+</body>
+</html>
